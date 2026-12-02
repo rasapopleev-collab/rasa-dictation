@@ -26,9 +26,13 @@
 
 local M = {}
 
--- Кит «ноутбук»: диктовка по тапу ПРАВОГО ⌥ (Option), а не правого ⌘.
-local RKEY_MASK = 0x40   -- NX_DEVICERALTKEYMASK — правый Option
-local LKEY_MASK = 0x20   -- NX_DEVICELALTKEYMASK — левый: правый+левый ⌥ = сочетание
+-- Кит «ноутбук»: диктовка по тапу ПРАВОГО ⌥ или ПРАВОГО ⌘ (любой из двух).
+-- Левые ⌥ и ⌘ остаются переключателю раскладки (RuSwitcher).
+local RALT_MASK = 0x40   -- NX_DEVICERALTKEYMASK — правый Option
+local LALT_MASK = 0x20   -- NX_DEVICELALTKEYMASK — левый Option
+local RCMD_MASK = 0x10   -- NX_DEVICERCMDKEYMASK — правый Command
+local LCMD_MASK = 0x08   -- NX_DEVICELCMDKEYMASK — левый Command
+M.tapKeys = { ralt = true, rcmd = true }   -- выключить одну: hs -c 'dictation.tapKeys.rcmd=false'
 local TAP_MAX   = 0.40   -- сек: держал дольше — не тап, ничего не делаем
 local HOTKEY    = "f18"
 local DEBUG     = false  -- true → лог в /tmp/hs_dictation.log
@@ -883,9 +887,14 @@ end
 local flagsTap = hs.eventtap.new({ types.flagsChanged }, function(e)
     if synth then return false end
     local raw    = e:rawFlags()
-    local rcmd   = (raw & RKEY_MASK) ~= 0          -- правый ⌥ (имя оставлено от ⌘)
+    local ralt   = M.tapKeys.ralt and (raw & RALT_MASK) ~= 0
+    local rc     = M.tapKeys.rcmd and (raw & RCMD_MASK) ~= 0
+    local rcmd   = ralt or rc                       -- нажата одна из наших правых клавиш
     local f      = e:getFlags()
-    local others = f.cmd or f.ctrl or f.shift or f.fn or (raw & LKEY_MASK) ~= 0
+    -- любая другая клавиша-модификатор, левые ⌥/⌘, или обе правые разом = сочетание, не тап
+    local others = f.ctrl or f.shift or f.fn
+        or (raw & LALT_MASK) ~= 0 or (raw & LCMD_MASK) ~= 0
+        or (ralt and f.cmd) or (rc and f.alt)
 
     if rcmd and not downAt then
         downAt = hs.timer.secondsSinceEpoch()

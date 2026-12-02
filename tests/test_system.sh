@@ -132,7 +132,7 @@ DICT_DIST="$SB/real" DICT_URL_BASE="file://$SB/real" bash "$KIT/tools/release.sh
 ZIP="$(ls "$SB"/real/*.zip 2>/dev/null | head -1)"
 check "архив выпуска собран" '[ $rc = 0 ] && [ -f "$ZIP" ]'
 check "в архиве нет сессий, .git, тестов" '! unzip -l "$ZIP" | grep -q -E "sessions|\.git|tests/|tools/|\.bak"'
-check "в архиве все файлы кита" '[ "$(unzip -l "$ZIP" | grep -c "rasa-dictation/.*[^/]$")" = 17 ]'
+check "в архиве все файлы кита" '[ "$(unzip -l "$ZIP" | grep -c "rasa-dictation/.*[^/]$")" = 18 ]'
 echo "2000.01.01-0" > "$DEST/VERSION"
 DICT_UPDATE_URL="file://$SB/real/manifest.json" upd
 check "обновление до настоящего архива встало" '[ "$(cur)" = "$(cat "$KIT/VERSION")" ]'

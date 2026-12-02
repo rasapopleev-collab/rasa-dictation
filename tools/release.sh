@@ -13,7 +13,7 @@ BASE="${DICT_URL_BASE:-https://github.com/$REPO/releases/download/$VER}"
 # В архив — только явный список: ни сессий, ни .git, ни бэкапов не утащит
 FILES="install.sh START-HERE.md VERSION update-url.txt
 engine/dictated.py engine/playback_gate.py engine/config.json engine/README.md engine/dict
-engine/update.sh engine/guard.sh engine/selftest.wav engine/requirements.txt engine/requirements-compat.txt
+engine/update.sh engine/guard.sh engine/free_keys.sh engine/selftest.wav engine/requirements.txt engine/requirements-compat.txt
 hammerspoon/dictation_rcmd.lua hammerspoon/dict_history.lua hammerspoon/init-dictation.lua"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir "$TMP/rasa-dictation"

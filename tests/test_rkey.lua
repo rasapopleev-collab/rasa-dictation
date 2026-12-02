@@ -65,8 +65,8 @@ local function emit(t) onOut(nil, t .. "\n"); flush() end
 local fails = 0
 local function check(name, ok) print((ok and "OK   " or "FAIL ") .. name); if not ok then fails = fails + 1 end end
 
--- 1. тап правого ⌘ (0x10) — не включает
-tap(0x10, { cmd = true }); check("правый ⌘ не включает", #stdin == 0)
+-- 1. левый ⌘ (0x08) — не включает (он у переключателя раскладки)
+tap(0x08, { cmd = true }); check("левый ⌘ не включает", #stdin == 0)
 -- 2. правый ⌥ + левый ⌥ — сочетание, не включает
 tap(0x40 | 0x20, { alt = true }); check("правый+левый ⌥ не включает", #stdin == 0)
 -- 3. правый ⌥ + ⌘ — не включает
@@ -157,4 +157,15 @@ local n1 = #stdin
 tap(0x40, { alt = true })
 check("ошибка посреди записи: тап шлёт stop", stdin[n1 + 1] == "stop\n")
 emit('{ev="stop", text="ок"}')
+-- 18. тап правого ⌘ тоже включает и выключает
+posted = {}; local n2 = #stdin
+tap(0x10, { cmd = true })
+check("тап правого ⌘ → start", stdin[n2 + 1] == "start\n")
+emit('{ev="start"}'); tap(0x10, { cmd = true })
+check("второй тап правого ⌘ → stop", stdin[n2 + 2] == "stop\n")
+emit('{ev="stop", text="Правый команд"}')
+-- 19. правый ⌘ + правый ⌥ разом — сочетание, не тап
+local n3 = #stdin
+tap(0x10 | 0x40, { cmd = true, alt = true })
+check("правые ⌘+⌥ разом не включают", #stdin == n3)
 print(fails == 0 and "ВСЕ ЗЕЛЁНЫЕ" or ("ПРОВАЛОВ: " .. fails)); os.exit(fails == 0 and 0 or 1)
