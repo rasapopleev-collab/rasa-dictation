@@ -58,6 +58,8 @@ hs = setmetatable({
 }, { __index = function() return any end })
 
 local M = dofile(MOD)
+local defaultsOk = M.tapKeys.rcmd == true and M.tapKeys.ralt == false
+M.tapKeys.ralt = true      -- стенд гоняет логику тапа на обеих правых клавишах
 M.start(); flush()
 local function flags(raw, f) return { rawFlags = function() return raw end, getFlags = function() return f or {} end } end
 local function tap(raw, f) flagsCb.fn(flags(raw, f)); now = now + 0.1; flagsCb.fn(flags(0, {})); flush() end
@@ -168,4 +170,5 @@ emit('{ev="stop", text="Правый команд"}')
 local n3 = #stdin
 tap(0x10 | 0x40, { cmd = true, alt = true })
 check("правые ⌘+⌥ разом не включают", #stdin == n3)
+check("по умолчанию: правый ⌘ — диктовка, правый ⌥ — истории", defaultsOk)
 print(fails == 0 and "ВСЕ ЗЕЛЁНЫЕ" or ("ПРОВАЛОВ: " .. fails)); os.exit(fails == 0 and 0 or 1)

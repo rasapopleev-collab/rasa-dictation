@@ -27,7 +27,7 @@ local MAX_ITEMS = 300     -- сколько последних сессий де
 local KC_H      = 4       -- keycode 'h': по имени клавиши биндить нельзя,
                           -- на русской раскладке Hammerspoon её не находит
 
-M.tapRightAlt = false                                 -- тап правого ⌥ (буферная история Whisper)
+M.tapRightAlt = true                                  -- тап правого ⌥ (буферная история Whisper)
 M.hotkeyMods  = { "ctrl", "alt", "cmd" }              -- дублёр ⌃⌥⌘H (History)
 M.hotkeyKey   = KC_H
 M.autoType    = true      -- печатать выбранное в окно, а не только класть в буфер

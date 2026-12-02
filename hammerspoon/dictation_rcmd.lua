@@ -32,7 +32,7 @@ local RALT_MASK = 0x40   -- NX_DEVICERALTKEYMASK — правый Option
 local LALT_MASK = 0x20   -- NX_DEVICELALTKEYMASK — левый Option
 local RCMD_MASK = 0x10   -- NX_DEVICERCMDKEYMASK — правый Command
 local LCMD_MASK = 0x08   -- NX_DEVICELCMDKEYMASK — левый Command
-M.tapKeys = { ralt = true, rcmd = true }   -- выключить одну: hs -c 'dictation.tapKeys.rcmd=false'
+M.tapKeys = { ralt = false, rcmd = true }   -- как на основном Маке: ⌘ — диктовка, ⌥ — история   -- выключить одну: hs -c 'dictation.tapKeys.rcmd=false'
 local TAP_MAX   = 0.40   -- сек: держал дольше — не тап, ничего не делаем
 local HOTKEY    = "f18"
 local DEBUG     = false  -- true → лог в /tmp/hs_dictation.log

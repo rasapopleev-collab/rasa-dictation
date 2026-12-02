@@ -74,10 +74,10 @@ if [ "$(hsq 'return tostring(hs.microphoneState(false))')" = "true" ]; then ok "
   [ "$(hsq 'return tostring(hs.microphoneState(false))')" = "true" ] && ok "разрешён" || { bad "микрофон не разрешён — разреши и запусти команду ещё раз"; exit 1; }
 fi
 
-say "4/4 Клавиша правый ⌥"
+say "4/4 Клавиша правый ⌘"
 hsq 'hs.timer.doAfter(0.2, hs.reload); return 1' >/dev/null; sleep 4; wait_hs
 before="$(num "$(hsq 'return dictation.taps')")"
-todo "Тапни ПРАВЫЙ ⌥ (Option) два раза подряд, ничего не говоря."
+todo "Тапни ПРАВЫЙ ⌘ (Command) два раза подряд, ничего не говоря."
 got=0
 for i in $(seq 1 15); do
   [ "$(num "$(hsq 'return dictation.taps')")" -ge $((before + 2)) ] && { got=1; break; }; sleep 1
@@ -90,7 +90,7 @@ if [ $got = 0 ]; then
   open "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent"
   sleep 1; open -R "$HSAPP"
   todo "Нужен «Мониторинг ввода». В открывшейся панели включи Hammerspoon. Его нет в списке — ПЕРЕТАЩИ значок Hammerspoon из окна Finder в этот список (или «+» → Программы → Hammerspoon). Спросит «Выйти и открыть снова» — нажми."
-  todo "Потом тапни ПРАВЫЙ ⌥ два раза подряд."
+  todo "Потом тапни ПРАВЫЙ ⌘ два раза подряд."
   for i in $(seq 1 300); do
     wait_hs >/dev/null 2>&1
     n="$(num "$(hsq 'return dictation.taps')")"
@@ -99,7 +99,7 @@ if [ $got = 0 ]; then
     sleep 2
   done
 fi
-[ $got = 1 ] && ok "правый ⌥ ловится" || { bad "тапы не доходят — проверь «Мониторинг ввода» и запусти команду ещё раз"; exit 1; }
+[ $got = 1 ] && ok "правый ⌘ ловится" || { bad "тапы не доходят — проверь «Мониторинг ввода» и запусти команду ещё раз"; exit 1; }
 
 # движок распознавания
 alive=0
@@ -107,7 +107,7 @@ for i in $(seq 1 30); do case "$(hsq 'return dictation.status()')" in *"демо
 [ $alive = 1 ] || { hsq 'dictation.restart(); return 1' >/dev/null; sleep 8; case "$(hsq 'return dictation.status()')" in *"демон=true"*) alive=1 ;; esac; }
 [ $alive = 1 ] && ok "распознавание готово" || { bad "движок не поднялся — перезагрузи Мак и запусти команду ещё раз"; exit 1; }
 
-printf "\n${G}${B}✅ ДИКТОВКА РАБОТАЕТ.${N} Тапни правый ⌥, скажи фразу, тапни ещё раз — текст вставится и останется в буфере.\n\n"
+printf "\n${G}${B}✅ ДИКТОВКА РАБОТАЕТ.${N} Тапни правый ⌘, скажи фразу, тапни ещё раз — текст вставится и останется в буфере.\n\n"
 }
 
 main

@@ -260,8 +260,8 @@ link_hammerspoon() {
         echo "-- Диктовка (добавлено установщиком $STAMP)"
         grep -q 'require("hs.ipc")' "$HSCFG/init.lua" || echo 'require("hs.ipc")'
         grep -q 'hs.autoLaunch'     "$HSCFG/init.lua" || echo 'hs.autoLaunch(true)'
-        [ $need_dict = 1 ] && echo 'dictation = require("dictation_rcmd").start()     -- тап правого ⌥ / ⌃⌥⌘D'
-        [ $need_hist = 1 ] && echo 'dictHistory = require("dict_history").start()      -- история: ⌃⌥⌘H'
+        [ $need_dict = 1 ] && echo 'dictation = require("dictation_rcmd").start()     -- тап правого ⌘ / ⌃⌥⌘D'
+        [ $need_hist = 1 ] && echo 'dictHistory = require("dict_history").start()      -- история: тап правого ⌥ / ⌃⌥⌘H'
       } >> "$HSCFG/init.lua"
       warn "дописал строки в твой init.lua (копия: init.lua.bak-$STAMP)"
     else
@@ -404,11 +404,11 @@ permissions() {
     warn "Микрофон не разрешён — открываю панель"
     open "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"; }
 
-  echo "  3) Мониторинг ввода — чтобы ловить правый ⌥"
+  echo "  3) Мониторинг ввода — чтобы ловить правые ⌘ и ⌥"
   open "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent"
   reload_hammerspoon
   local before; before="$(num "$(hsq 'return dictation.taps')")"
-  echo "     Включи Hammerspoon в списке, потом тапни ПРАВЫЙ ⌥ два раза подряд, ничего не говоря."
+  echo "     Включи Hammerspoon в списке, потом тапни ПРАВЫЙ ⌘ два раза подряд, ничего не говоря."
   echo "     macOS попросит «Выйти и открыть снова» — нажми."
   local i n
   for i in $(seq 1 300); do
@@ -419,7 +419,7 @@ permissions() {
     sleep 2
   done
   n="$(num "$(hsq 'return dictation.taps')")"
-  [ "$n" -ge 1 ] && ok "правый ⌥ ловится" || warn "тапы правого ⌥ не дошли — проверь «Мониторинг ввода» и перезапусти Hammerspoon"
+  [ "$n" -ge 1 ] && ok "правый ⌘ ловится" || warn "тапы правого ⌘ не дошли — проверь «Мониторинг ввода» и перезапусти Hammerspoon"
 }
 
 # ── проверка состояния ──────────────────────────────────────────────────────
@@ -500,7 +500,7 @@ install)
   check
   step "Готово"
   cat <<TXT
-  Тапни ПРАВЫЙ ⌥ (Option), скажи фразу, тапни ещё раз — текст ляжет в буфер
+  Тапни ПРАВЫЙ ⌘ (Command), скажи фразу, тапни ещё раз — текст ляжет в буфер
   и вставится туда, где стоит курсор. Полоска внизу экрана показывает запись.
 
   После перезагрузки всё поднимается само. Обновления ставятся сами,
