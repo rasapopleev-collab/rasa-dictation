@@ -1,0 +1,1 @@
+https://github.com/rasapopleev-collab/rasa-dictation/releases/latest/download/manifest.json

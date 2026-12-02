@@ -1,0 +1,140 @@
+#!/bin/bash
+# Диктовка RASA — доступ к надиктованному, когда оно нужно «вчера».
+# Кит диктовки RASA (ноутбук, правый ⌥), 22.07.2026.
+#
+#   dict            — текст последней диктовки
+#   dict why        — почему текст не приехал в окно: состояние + журнал доставки
+#   dict copy       — он же в буфер обмена
+#   dict list       — последние 20 сессий: время, размер, начало текста
+#   dict prev [N]   — N-я с конца (по умолчанию предыдущая, 2-я) + в буфер
+#   dict find СЛОВО — поиск по тексту всех диктовок
+#   dict pick       — окно выбора с поиском (оно же ⌃⌥⌘H)
+#   dict redo FILE  — перераспознать .wav заново (страховка, если текст потерялся)
+#   dict status     — жив ли демон, что с микрофоном
+#   dict restart    — перезапустить демон (после смены аудио-железа)
+#   dict version    — какая версия стоит
+#   dict update     — проверить обновление сейчас (само проверяется раз в 6 часов)
+#   dict check      — полная проверка: службы, разрешения, демон
+
+set -euo pipefail
+
+DIR="$HOME/RASA/dictation"
+SESS="$DIR/sessions"
+PY="$DIR/.venv/bin/python"
+
+# hs без запущенного Hammerspoon спрашивает «запустить?» и висит — проверяем сами, с пределом 8 с
+hsc() {
+  pgrep -xq Hammerspoon || { echo "Hammerspoon не запущен — открой его из Программ (сторож поднимет сам за 2 мин)"; return 1; }
+  perl -e 'alarm shift; exec @ARGV' 8 hs -c "$1" </dev/null 2>/dev/null || { echo "Hammerspoon не ответил за 8 с"; return 1; }
+}
+
+# свежая НЕпустая диктовка: случайный тап без речи оставляет пустой файл
+last_txt() { local f; for f in $(ls -t "$SESS"/*.txt 2>/dev/null); do [ -s "$f" ] && { echo "$f"; return 0; }; done; return 0; }
+
+case "${1:-show}" in
+  show)
+    f="$(last_txt)" || true
+    [ -z "${f:-}" ] && { echo "Диктовок пока нет: $SESS"; exit 0; }
+    echo "── $(basename "$f") ──"
+    cat "$f"
+    ;;
+  copy)
+    f="$(last_txt)" || true
+    [ -z "${f:-}" ] && { echo "Диктовок пока нет"; exit 1; }
+    tr '\n' ' ' < "$f" | pbcopy
+    echo "В буфере: $(basename "$f") ($(wc -c < "$f" | tr -d ' ') байт)"
+    ;;
+  list)
+    ls -t "$SESS"/*.txt 2>/dev/null | head -20 | while read -r f; do
+      printf '%s  %5s  %s\n' \
+        "$(basename "$f" .txt)" \
+        "$(wc -c < "$f" | tr -d ' ')" \
+        "$(head -c 70 "$f" | tr '\n' ' ')"
+    done
+    ;;
+  prev)
+    # Буфер обмена держит только последнюю диктовку: надиктовал следом ещё —
+    # предыдущая из него ушла. На диске лежат все, отсюда и достаём.
+    n="${2:-2}"
+    f="$(ls -t "$SESS"/*.txt 2>/dev/null | sed -n "${n}p")" || true
+    [ -z "${f:-}" ] && { echo "Нет диктовки №$n (всего $(ls "$SESS"/*.txt 2>/dev/null | wc -l | tr -d ' '))"; exit 1; }
+    echo "── $(basename "$f" .txt) ──"
+    cat "$f"
+    tr '\n' ' ' < "$f" | pbcopy
+    echo "── в буфере ──"
+    ;;
+  find)
+    [ $# -lt 2 ] && { echo "Что искать: dict find блюр"; exit 1; }
+    grep -il -- "$2" "$SESS"/*.txt 2>/dev/null | sort -r | head -15 | while read -r f; do
+      printf '%s  %s\n' "$(basename "$f" .txt)" "$(grep -io -m1 ".\{0,45\}$2.\{0,45\}" "$f" | tr '\n' ' ')"
+    done
+    ;;
+  pick)
+    hsc 'dictHistory.show()' >/dev/null && echo "Окно выбора открыто" || echo "Hammerspoon не отвечает"
+    ;;
+  redo)
+    [ $# -lt 2 ] && { echo "Укажи .wav: dict redo $SESS/2026-07-22_220533.wav"; exit 1; }
+    HF_HUB_OFFLINE=1 "$PY" - "$2" <<'PYEOF'
+import sys, wave, numpy as np, onnx_asr
+# GigaAM держит на входе ~200 сек за раз (окно энкодера 5000 фреймов),
+# поэтому длинную запись режем на куски по 120 сек и склеиваем текст.
+CHUNK = 120
+m = onnx_asr.load_model("gigaam-v3-e2e-rnnt", providers=["CPUExecutionProvider"])
+with wave.open(sys.argv[1], "rb") as w:
+    sr = w.getframerate()
+    audio = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+    if w.getnchannels() > 1:
+        audio = audio.reshape(-1, w.getnchannels()).mean(axis=1)
+step = CHUNK * sr
+parts = [m.recognize(audio[i:i + step], sample_rate=sr) for i in range(0, len(audio), step)]
+print(" ".join(p.strip() for p in parts if p and p.strip()))
+PYEOF
+    ;;
+  sounds)
+    # послушать системные звуки и выбрать себе старт/стоп
+    for s in Purr Bottle Pop Tink Glass Hero Blow Submarine Morse Ping; do
+      printf '%-11s' "$s"
+      afplay -v 0.4 "/System/Library/Sounds/$s.aiff" 2>/dev/null
+      echo "✓"
+      sleep 0.2
+    done
+    echo
+    echo "Понравился — впиши в $DIR/config.json:"
+    echo '  "sound_start": "Purr",  "sound_stop": "Bottle",  "sound_empty": "Tink"'
+    ;;
+  status)
+    { hsc 'dictation.status()' || true; } | tail -1
+    pgrep -f "dictation/dictated.py" >/dev/null && echo "демон: живёт (pid $(pgrep -f 'dictation/dictated.py' | head -1))" || echo "демон: не запущен"
+    "$PY" -c "
+import sounddevice as sd
+print('входы:')
+for i, d in enumerate(sd.query_devices()):
+    if d['max_input_channels'] > 0:
+        print(f'  #{i} {d[\"name\"]}')
+" 2>/dev/null
+    ;;
+  restart)
+    { hsc 'dictation.restart()' || true; } | tail -1
+    ;;
+  why)
+    # почему текст не приехал в окно: состояние + журнал доставки
+    echo "— сейчас —"
+    { hsc 'dictation.status()' || true; } | tail -1
+    echo "— журнал доставки (последние 15) —"
+    tail -15 "$HOME/.claude/logs/dictation-delivery.log" 2>/dev/null || echo "журнала пока нет"
+    ;;
+  version)
+    cat "$DIR/VERSION" 2>/dev/null || echo "версия неизвестна"
+    ;;
+  update)
+    /bin/bash "$DIR/update.sh"
+    tail -3 "$HOME/.claude/logs/dictation-update.log" 2>/dev/null || true
+    ;;
+  check)
+    # проверка живёт в установщике; его копия лежит рядом с движком
+    /bin/bash "$DIR/install-check.sh" --check
+    ;;
+  *)
+    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+    ;;
+esac

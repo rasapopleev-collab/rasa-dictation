@@ -1,0 +1,6 @@
+# Совместимый набор: Intel-Мак или macOS 13 (свежий onnxruntime 1.32 — только M-чип и macOS 14+).
+onnx-asr==0.12.0
+onnxruntime==1.23.2
+sounddevice==0.5.6
+numpy==2.5.5
+huggingface_hub==2.5.0
